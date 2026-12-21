@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Новогодняя лотерея «Три сундука»</title>
+<style>
+  :root {
+    --bg1: #0b1628;
+    --bg2: #162a45;
+    --bg3: #2a183b;
+    --glass: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --gold: #ffd45c;
+    --gold-dark: #c9921c;
+    --text: #f7f9fc;
+    --muted: #cfd9e8;
+    --green: #2ecc71;
+    --red: #e74c3c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, var(--bg2), var(--bg1) 55%, var(--bg3));
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Snowfall */
+  .snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .flake {
+    position: absolute;
+    top: -12px;
+    background: #fff;
+    border-radius: 50%;
+    opacity: 0.75;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(105vh) translateX(24px); }
+  }
+
+  /* Music button */
+  .music-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 50;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: rgba(15, 25, 45, 0.65);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .music-btn:hover { transform: scale(1.08); background: rgba(255, 212, 92, 0.25); }
+
+  /* Card container */
+  .card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 680px;
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 28px 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    animation: fadeIn 0.45s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  h1, h2 {
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(255, 212, 92, 0.25);
+  }
+  h1 { font-size: 1.65rem; }
+  h2 { font-size: 1.38rem; }
+
+  p, li {
+    line-height: 1.6;
+    color: var(--text);
+    font-size: 1rem;
+    margin-bottom: 12px;
+  }
+
+  ul.rules-list {
+    margin: 12px 0 16px 20px;
+  }
+  ul.rules-list li {
+    margin-bottom: 8px;
+  }
+
+  .name-input-wrap {
+    margin: 18px 0 8px;
+  }
+  .name-input-wrap label {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .name-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+  }
+  .name-input::placeholder { color: rgba(255,255,255,0.55); }
+  .name-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,212,92,0.2); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px 20px;
+    margin-top: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ffe07d, #e0a526);
+    color: #1d1404;
+    font-weight: 700;
+    font-size: 1.05rem;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(224, 165, 38, 0.35);
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(224, 165, 38, 0.45); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  /* Quiz status */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .keys-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .question-text {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 10px 0 16px;
+    line-height: 1.45;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 0.98rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.16);
+    transform: translateX(3px);
+  }
+  .option-btn.correct {
+    background: rgba(46, 204, 113, 0.28);
+    border-color: var(--green);
+    box-shadow: 0 0 14px rgba(46, 204, 113, 0.35);
+  }
+  .option-btn.wrong {
+    background: rgba(231, 76, 60, 0.28);
+    border-color: var(--red);
+    box-shadow: 0 0 14px rgba(231, 76, 60, 0.35);
+  }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback {
+    margin-top: 12px;
+    min-height: 24px;
+    font-weight: 600;
+    text-align: center;
+    font-size: 0.98rem;
+  }
+
+  /* Amnesty badge */
+  .amnesty-box {
+    background: rgba(255, 212, 92, 0.12);
+    border: 1px dashed var(--gold);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 14px 0;
+    text-align: center;
+  }
+
+  /* Chests */
+  .chests-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 20px 0 12px;
+  }
+  @media (max-width: 560px) {
+    .chests-grid { grid-template-columns: 1fr; gap: 18px; }
+  }
+  .chest-slot {
+    position: relative;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 14px 10px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    overflow: hidden;
+  }
+  .chest-slot:hover:not(.opened) {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 10px 24px rgba(255, 212, 92, 0.22);
+  }
+  .chest-slot.opened { cursor: default; border-color: rgba(255,212,92,0.55); }
+  .chest-label {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .chest-svg {
+    width: 120px;
+    height: 100px;
+    margin: 0 auto;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .chest-slot.opening .chest-svg {
+    animation: chestShake 0.45s ease;
+  }
+  @keyframes chestShake {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+    75% { transform: rotate(-3deg); }
+  }
+  .chest-lid {
+    transform-origin: 50% 48%;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .chest-slot.opened .chest-lid {
+    transform: translateY(-16px) rotate(-18deg);
+  }
+  .key-anim {
+    position: absolute;
+    font-size: 30px;
+    top: 62%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .chest-slot.opening .key-anim {
+    animation: keyFly 0.85s ease forwards;
+  }
+  @keyframes keyFly {
+    0% { opacity: 0; transform: translate(-110%, 40%) scale(0.8) rotate(-35deg); }
+    45% { opacity: 1; transform: translate(-50%, -40%) scale(1.2) rotate(0deg); }
+    75% { opacity: 1; transform: translate(-50%, -40%) scale(1.25) rotate(90deg); }
+    100% { opacity: 0; transform: translate(-50%, -40%) scale(0.6) rotate(90deg); }
+  }
+  .prize-text {
+    margin-top: 8px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    min-height: 22px;
+    color: #fff;
+  }
+  .prize-text.empty { color: #b8c4d6; }
+  .prize-text.gift { color: #ffe27a; }
+
+  .final-notice {
+    display: none;
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255, 212, 92, 0.16), rgba(255, 130, 130, 0.12));
+    border: 1px solid rgba(255, 212, 92, 0.5);
+    line-height: 1.55;
+    font-size: 0.95rem;
+  }
+  .final-notice.show { display: block; animation: fadeIn 0.5s ease; }
+
+  .send-status {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  /* Confetti & dust */
+  .confetti {
+    position: fixed;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 60;
+    animation: confettiFall 2.2s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(220px) rotate(540deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="snow" id="snow"></div>
+<button class="music-btn" id="musicBtn" title="Включить/выключить музыку">🔇</button>
+
+<div class="card">
+  <!-- SCREEN 1: WELCOME -->
+  <section class="screen active" id="screen-welcome">
+    <h1>🎄 Новогодняя лотерея 🎁</h1>
+    <p>Дорогие счастливчики, которым удалось попасть на эту лотерею! 😂</p>
+    <p>Добро пожаловать! Сегодня у нас уникальная возможность получить подарок, не потратив ни копейки. Ну, кроме нервных клеток в ожидании своего подарка!</p>
+    <p>Сразу предупреждаю: обмениваться подарками, жаловаться на судьбу и требовать пересмотра результатов запрещено… Хотя попытаться можете за дополнительную услугу! 😂</p>
+    <p>Желаю всем удачи! И помните: это лотерея😉</p>
+
+    <div class="name-input-wrap">
+      <label for="playerName">Как вас зовут? (чтобы я знала, кто прошёл лотерею)</label>
+      <input type="text" id="playerName" class="name-input" placeholder="Например: Аня" maxlength="40" />
+    </div>
+
+    <button class="btn" id="toRulesBtn">Перейти к правилам ➡️</button>
+  </section>
+
+  <!-- SCREEN 2: RULES -->
+  <section class="screen" id="screen-rules">
+    <h2>🔐 Правила лотереи «Три сундука»! 🎁</h2>
+    <p>Перед вами будет три загадочных сундука, в которых будут спрятаны подарки. Но просто так открыть их не получится — для этого нужны ключи!</p>
+    <p>Чтобы получить ключик, придётся ответить на вопросы обо мне и доказать, насколько хорошо вы меня знаете. 😁</p>
+    <p>Всего подготовлено 5 вопросов. За каждый правильный ответ вы получаете один ключ.</p>
+    <p><strong>Правила простые:</strong></p>
+    <ul class="rules-list">
+      <li>За каждый правильный ответ — один ключ.</li>
+      <li>Как только вы соберёте 3 ключа, испытание для вас заканчивается. Можете расслабиться!</li>
+      <li>Три ключа — три возможности открыть сундуки и забрать подарки!</li>
+    </ul>
+    <p>Ну что, посмотрим, кто знает меня лучше всех, а кому пора внимательнее слушать мои рассказы? 😂</p>
+    <p>Всем удачи! 🔑</p>
+    <button class="btn" id="startQuizBtn">Начать викторину 🔑</button>
+  </section>
+
+  <!-- SCREEN 3: QUIZ -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-header">
+      <span id="qCounter">Вопрос 1 из 5</span>
+      <span class="keys-bar">Ключи: <span id="keysDisplay">0 / 3</span> 🔑</span>
+    </div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsBox"></div>
+    <div class="feedback" id="feedbackText"></div>
+    <button class="btn" id="nextQBtn" style="display:none;">Дальше ➡️</button>
+  </section>
+
+  <!-- SCREEN 4: AMNESTY -->
+  <section class="screen" id="screen-amnesty">
+    <h2>🚫 Доступ к сокровищам запрещён!</h2>
+    <p>Система обнаружила критически низкий уровень знаний о хозяйке лотереи! 😂</p>
+    <p>Но поскольку на дворе Новый год, а мы сегодня добрые и щедрые (иногда даже слишком), принято решение: недостающие ключи выдать бесплатно!</p>
+    <p>Поздравляем! Ты только что получил(а) новогоднюю амнистию. Учить меня заново начнёшь уже после праздников! 😂🎁</p>
+    <div class="amnesty-box" id="amnestySummary"></div>
+    <button class="btn" id="toChestsFromAmnestyBtn">Открыть сундуки 🎁</button>
+  </section>
+
+  <!-- SCREEN 5: CHESTS -->
+  <section class="screen" id="screen-chests">
+    <h2>🎁 Выбирай и открывай сундуки!</h2>
+    <p style="text-align:center; color: var(--muted);">У вас есть <strong style="color: var(--gold);" id="chestKeysLeft">3</strong> ключа. Нажимайте на сундуки по очереди!</p>
+
+    <div class="chests-grid" id="chestsGrid">
+      <!-- Chest 1: Массаж -->
+      <div class="chest-slot" data-chest="0">
+        <div class="chest-label">Сундук 1</div>
+        <div class="key-anim">🔑</div>
+        <svg class="chest-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wood1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9e5a2b"/>
+              <stop offset="100%" stop-color="#5c2f12"/>
+            </linearGradient>
+            <linearGradient id="gold1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffe999"/>
+              <stop offset="50%" stop-color="#e3a929"/>
+              <stop offset="100%" stop-color="#9c6b0d"/>
+            </linearGradient>
+          </defs>
+          <!-- Base -->
+          <rect x="18" y="54" width="104" height="52" rx="8" fill="url(#wood1)" stroke="url(#gold1)" stroke-width="4"/>
+          <rect x="34" y="54" width="10" height="52" fill="url(#gold1)"/>
+          <rect x="96" y="54" width="10" height="52" fill="url(#gold1)"/>
+          <circle cx="26" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="26" cy="96" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="96" r="2.5" fill="#fff0b3"/>
+          <!-- Lid -->
+          <g class="chest-lid">
+            <path d="M16 56 Q16 24 70 24 Q124 24 124 56 Z" fill="url(#wood1)" stroke="url(#gold1)" stroke-width="4"/>
+            <rect x="34" y="25" width="10" height="31" fill="url(#gold1)"/>
+            <rect x="96" y="25" width="10" height="31" fill="url(#gold1)"/>
+            <path d="M26 42 Q70 30 114 42" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <!-- Lock -->
+          <rect x="59" y="50" width="22" height="24" rx="4" fill="url(#gold1)" stroke="#6e4700" stroke-width="2"/>
+          <circle cx="70" cy="60" r="3.5" fill="#3a2500"/>
+          <rect x="68.5" y="61" width="3" height="7" rx="1" fill="#3a2500"/>
+        </svg>
+        <div class="prize-text">Нажми, чтобы открыть</div>
+      </div>
+
+      <!-- Chest 2: Пусто -->
+      <div class="chest-slot" data-chest="1">
+        <div class="chest-label">Сундук 2</div>
+        <div class="key-anim">🔑</div>
+        <svg class="chest-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wood2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8c4260"/>
+              <stop offset="100%" stop-color="#4e1d32"/>
+            </linearGradient>
+            <linearGradient id="gold2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffe999"/>
+              <stop offset="50%" stop-color="#e3a929"/>
+              <stop offset="100%" stop-color="#9c6b0d"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="54" width="104" height="52" rx="8" fill="url(#wood2)" stroke="url(#gold2)" stroke-width="4"/>
+          <rect x="34" y="54" width="10" height="52" fill="url(#gold2)"/>
+          <rect x="96" y="54" width="10" height="52" fill="url(#gold2)"/>
+          <circle cx="26" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="26" cy="96" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="96" r="2.5" fill="#fff0b3"/>
+          <g class="chest-lid">
+            <path d="M16 56 Q16 24 70 24 Q124 24 124 56 Z" fill="url(#wood2)" stroke="url(#gold2)" stroke-width="4"/>
+            <rect x="34" y="25" width="10" height="31" fill="url(#gold2)"/>
+            <rect x="96" y="25" width="10" height="31" fill="url(#gold2)"/>
+            <path d="M26 42 Q70 30 114 42" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <rect x="59" y="50" width="22" height="24" rx="4" fill="url(#gold2)" stroke="#6e4700" stroke-width="2"/>
+          <circle cx="70" cy="60" r="3.5" fill="#3a2500"/>
+          <rect x="68.5" y="61" width="3" height="7" rx="1" fill="#3a2500"/>
+        </svg>
+        <div class="prize-text">Нажми, чтобы открыть</div>
+      </div>
+
+      <!-- Chest 3: Личный подарок -->
+      <div class="chest-slot" data-chest="2">
+        <div class="chest-label">Сундук 3</div>
+        <div class="key-anim">🔑</div>
+        <svg class="chest-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wood3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2e6f7a"/>
+              <stop offset="100%" stop-color="#173e47"/>
+            </linearGradient>
+            <linearGradient id="gold3" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffe999"/>
+              <stop offset="50%" stop-color="#e3a929"/>
+              <stop offset="100%" stop-color="#9c6b0d"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="54" width="104" height="52" rx="8" fill="url(#wood3)" stroke="url(#gold3)" stroke-width="4"/>
+          <rect x="34" y="54" width="10" height="52" fill="url(#gold3)"/>
+          <rect x="96" y="54" width="10" height="52" fill="url(#gold3)"/>
+          <circle cx="26" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="64" r="2.5" fill="#fff0b3"/>
+          <circle cx="26" cy="96" r="2.5" fill="#fff0b3"/>
+          <circle cx="114" cy="96" r="2.5" fill="#fff0b3"/>
+          <g class="chest-lid">
+            <path d="M16 56 Q16 24 70 24 Q124 24 124 56 Z" fill="url(#wood3)" stroke="url(#gold3)" stroke-width="4"/>
+            <rect x="34" y="25" width="10" height="31" fill="url(#gold3)"/>
+            <rect x="96" y="25" width="10" height="31" fill="url(#gold3)"/>
+            <path d="M26 42 Q70 30 114 42" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <rect x="59" y="50" width="22" height="24" rx="4" fill="url(#gold3)" stroke="#6e4700" stroke-width="2"/>
+          <circle cx="70" cy="60" r="3.5" fill="#3a2500"/>
+          <rect x="68.5" y="61" width="3" height="7" rx="1" fill="#3a2500"/>
+        </svg>
+        <div class="prize-text">Нажми, чтобы открыть</div>
+      </div>
+    </div>
+
+    <div class="final-notice" id="finalNotice">
+      <p><strong>🎉 Поздравляю с прохождением лотереи!</strong></p>
+      <p>Если вы находитесь в Санкт-Петербурге, то необходимо воспользоваться услугой СЕГОДНЯ или ЗАВТРА из-за моего улета( время обговаривается заранее лично со мной). Если Вы находитесь в Омске, то Вам беспокоится не о чем, ждите прилета))) Подарки действуют исключиткльно до 2027 года</p>
+      <div class="send-status" id="sendStatus"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// === ВСТАВЬТЕ СЮДА ССЫЛКУ ИЗ GOOGLE APPS SCRIPT (если хотите сохранять ответы в таблицу) ===
+const GOOGLE_SCRIPT_URL = "";
+
+// Snowflakes
+(function makeSnow() {
+  const snow = document.getElementById('snow');
+  for (let i = 0; i < 36; i++) {
+    const f = document.createElement('div');
+    f.className = 'flake';
+    const size = Math.random() * 4 + 2;
+    f.style.width = size + 'px';
+    f.style.height = size + 'px';
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.animationDuration = (Math.random() * 8 + 7) + 's';
+    f.style.animationDelay = (-Math.random() * 10) + 's';
+    f.style.opacity = (Math.random() * 0.55 + 0.25).toFixed(2);
+    snow.appendChild(f);
+  }
+})();
+
+// Gentle holiday music ("We Wish You a Merry Christmas" — soft bells/harp via Web Audio API)
+let audioCtx = null;
+let musicPlaying = false;
+let musicTimer = null;
+let noteIndex = 0;
+
+const MELODY = [
+  // [freq, duration_sec]
+  [392.00, 0.36], [523.25, 0.36], [523.25, 0.18], [587.33, 0.18], [523.25, 0.18], [493.88, 0.18],
+  [440.00, 0.36], [440.00, 0.36], [440.00, 0.36],
+  [587.33, 0.36], [587.33, 0.18], [659.25, 0.18], [587.33, 0.18], [523.25, 0.18],
+  [493.88, 0.36], [392.00, 0.36], [392.00, 0.36],
+  [659.25, 0.36], [659.25, 0.18], [698.46, 0.18], [659.25, 0.18], [587.33, 0.18],
+  [523.25, 0.36], [440.00, 0.36], [392.00, 0.18], [392.00, 0.18],
+  [440.00, 0.36], [587.33, 0.36], [493.88, 0.36], [523.25, 0.72],
+  [0, 0.30]
+];
+
+function playSoftBell(freq, dur) {
+  if (!audioCtx || !freq) return;
+  try {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.65);
+
+    const g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.02, now);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.1);
+
+    osc.connect(filter);
+    osc2.connect(g2);
+    g2.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + dur * 1.75);
+    osc2.stop(now + dur * 1.75);
+  } catch (e) {}
+}
+
+function scheduleNextNote() {
+  if (!musicPlaying) return;
+  const [freq, dur] = MELODY[noteIndex % MELODY.length];
+  playSoftBell(freq, dur);
+  noteIndex++;
+  musicTimer = setTimeout(scheduleNextNote, dur * 1000);
+}
+
+const musicBtn = document.getElementById('musicBtn');
+musicBtn.addEventListener('click', () => {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    musicPlaying = !musicPlaying;
+    musicBtn.textContent = musicPlaying ? '🔊' : '🔇';
+    if (musicPlaying) {
+      scheduleNextNote();
+    } else if (musicTimer) {
+      clearTimeout(musicTimer);
+    }
+  } catch (e) {
+    musicBtn.textContent = '🔇';
+  }
+});
+
+// Quiz Data
+const questions = [
+  {
+    q: "1. Как звали моего второго домашнего питомца?",
+    options: ["А) Пушок", "Б) Фуфик", "В) Снежа"],
+    correct: [1] // Б) Фуфик
+  },
+  {
+    q: "2. Какой фразой можно описать мой характер?",
+    options: [
+      "А) Ангел, спустившийся с небес.",
+      "Б) Милая, пока не довели.",
+      "В) Инструкция прилагается, но читать её бесполезно"
+    ],
+    correct: [0, 1, 2] // Любой ответ
+  },
+  {
+    q: "3. Какой я была в школе?",
+    options: [
+      "А) Главной хулиганкой класса",
+      "Б) Тихоней, которая жила по правилам школы",
+      "В) Главной душнилой класса"
+    ],
+    correct: [1] // Б
+  },
+  {
+    q: "4. Где я мечтаю жить?",
+    options: [
+      "А) В огромном особняке с бассейном.",
+      "Б) В маленьком домике на берегу речки.",
+      "В) В лесу, чтобы даже почтальон не нашёл."
+    ],
+    correct: [1] // Б
+  },
+  {
+    q: "5. Кто из присутствующих, по моему мнению, знает меня лучше всех?",
+    options: [
+      "А) Тот, кто ответит правильно на все вопросы.",
+      "Б) Тот, кто хотя бы не перепутает моё любимое блюдо.",
+      "В) Тот, кто уже заранее приготовил оправдание за неправильные ответы."
+    ],
+    correct: [2] // В
+  }
+];
+
+const chestsPrizes = [
+  { name: "💆‍♀️ Массаж", isGift: true },
+  { name: "💨 Пусто", isGift: false },
+  { name: "🎁 Личный подарок", isGift: true }
+];
+
+let playerName = "";
+let currentQ = 0;
+let earnedKeys = 0;
+let amnestyKeys = 0;
+let chestKeysLeft = 3;
+let openedCount = 0;
+let answersLog = [];
+let openedChestsLog = [];
+let answeredCurrent = false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('toRulesBtn').addEventListener('click', () => {
+  playerName = document.getElementById('playerName').value.trim() || "Без имени";
+  showScreen('screen-rules');
+});
+
+document.getElementById('startQuizBtn').addEventListener('click', () => {
+  currentQ = 0;
+  earnedKeys = 0;
+  amnestyKeys = 0;
+  answersLog = [];
+  renderQuestion();
+  showScreen('screen-quiz');
+});
+
+function renderQuestion() {
+  answeredCurrent = false;
+  const item = questions[currentQ];
+  document.getElementById('qCounter').textContent = `Вопрос ${currentQ + 1} из ${questions.length}`;
+  document.getElementById('keysDisplay').textContent = `${earnedKeys} / 3`;
+  document.getElementById('questionText').textContent = item.q;
+  document.getElementById('feedbackText').textContent = "";
+  const nextBtn = document.getElementById('nextQBtn');
+  nextBtn.style.display = 'none';
+
+  const box = document.getElementById('optionsBox');
+  box.innerHTML = '';
+  item.options.forEach((optText, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = optText;
+    btn.addEventListener('click', () => selectOption(idx, btn));
+    box.appendChild(btn);
+  });
+}
+
+function selectOption(idx, clickedBtn) {
+  if (answeredCurrent) return;
+  answeredCurrent = true;
+  const item = questions[currentQ];
+  const isCorrect = item.correct.includes(idx);
+
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    clickedBtn.classList.add('correct');
+    earnedKeys++;
+    document.getElementById('feedbackText').textContent = '✅ Верно! +1 ключ 🔑';
+    document.getElementById('feedbackText').style.color = '#7bed9f';
+  } else {
+    clickedBtn.classList.add('wrong');
+    document.getElementById('feedbackText').textContent = '❌ Неверно!';
+    document.getElementById('feedbackText').style.color = '#ff8a80';
+  }
+
+  answersLog.push({
+    question: item.q,
+    choice: item.options[idx],
+    correct: isCorrect
+  });
+
+  document.getElementById('keysDisplay').textContent = `${earnedKeys} / 3`;
+  const nextBtn = document.getElementById('nextQBtn');
+  if (earnedKeys >= 3) {
+    nextBtn.textContent = 'Ура, 3 ключа! К сундукам 🎁';
+  } else if (currentQ === questions.length - 1) {
+    nextBtn.textContent = 'Посмотреть результат ➡️';
+  } else {
+    nextBtn.textContent = 'Следующий вопрос ➡️';
+  }
+  nextBtn.style.display = 'inline-flex';
+}
+
+document.getElementById('nextQBtn').addEventListener('click', () => {
+  if (earnedKeys >= 3) {
+    chestKeysLeft = 3;
+    document.getElementById('chestKeysLeft').textContent = chestKeysLeft;
+    showScreen('screen-chests');
+    return;
+  }
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    amnestyKeys = Math.max(0, 3 - earnedKeys);
+    document.getElementById('amnestySummary').innerHTML =
+      `Вы собрали <strong>${earnedKeys}</strong> ключ(а).<br/>` +
+      `По новогодней амнистии мы дарим вам ещё <strong>${amnestyKeys}</strong> ключ(а)! 🔑<br/>` +
+      `Итого у вас: <strong>3 ключа</strong>!`;
+    showScreen('screen-amnesty');
+  }
+});
+
+document.getElementById('toChestsFromAmnestyBtn').addEventListener('click', () => {
+  chestKeysLeft = 3;
+  document.getElementById('chestKeysLeft').textContent = chestKeysLeft;
+  showScreen('screen-chests');
+});
+
+// Confetti burst
+function spawnConfetti(x, y) {
+  const colors = ['#ffd45c', '#ff6b6b', '#4ecdc4', '#a29bfe', '#ffffff'];
+  for (let i = 0; i < 24; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (x + (Math.random() - 0.5) * 90) + 'px';
+    c.style.top = (y + (Math.random() - 0.5) * 30) + 'px';
+    c.style.background = colors[i % colors.length];
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 2200);
+  }
+}
+
+// Chest click handling
+document.querySelectorAll('.chest-slot').forEach(slot => {
+  slot.addEventListener('click', () => {
+    if (slot.classList.contains('opened') || slot.classList.contains('opening') || chestKeysLeft <= 0) return;
+
+    const idx = parseInt(slot.dataset.chest, 10);
+    const prize = chestsPrizes[idx];
+    slot.classList.add('opening');
+
+    setTimeout(() => {
+      slot.classList.remove('opening');
+      slot.classList.add('opened');
+      const pEl = slot.querySelector('.prize-text');
+      pEl.textContent = prize.name;
+      pEl.className = 'prize-text ' + (prize.isGift ? 'gift' : 'empty');
+
+      if (prize.isGift) {
+        const rect = slot.getBoundingClientRect();
+        spawnConfetti(rect.left + rect.width / 2, rect.top + 30);
+      }
+
+      chestKeysLeft--;
+      openedCount++;
+      openedChestsLog.push({ number: idx + 1, prize: prize.name });
+      document.getElementById('chestKeysLeft').textContent = chestKeysLeft;
+
+      if (openedCount === 3) {
+        document.getElementById('finalNotice').classList.add('show');
+        sendResultToSheet();
+      }
+    }, 820);
+  });
+});
+
+async function sendResultToSheet() {
+  if (!GOOGLE_SCRIPT_URL) return;
+  const statusEl = document.getElementById('sendStatus');
+  statusEl.textContent = 'Отправляем результат...';
+  try {
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        playerName,
+        answers: answersLog,
+        earnedKeys,
+        amnestyKeys,
+        totalKeys: earnedKeys + amnestyKeys,
+        chests: openedChestsLog
+      })
+    });
+    statusEl.textContent = '✅ Результат сохранён!';
+  } catch (e) {
+    statusEl.textContent = 'Не удалось отправить результат, но вы можете просто сделать скриншот 😊';
+  }
+}
+</script>
+</body>
+</html>
